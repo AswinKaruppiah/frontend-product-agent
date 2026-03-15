@@ -1,65 +1,132 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
 
 export default function Home() {
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [product, setProduct] = useState(null);
+
+  const sendMessage = async (e) => {
+    e.preventDefault();
+
+    setProduct(null);
+    setLoading(true);
+    try {
+      const res = await fetch("http://127.0.0.1:8000/chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ message }),
+      });
+      console.log(res);
+
+      const data = await res.json();
+      setProduct(data?.response);
+    } catch (error) {
+      console.log(error);
+    } finally {
+      setLoading(false);
+      setMessage("");
+    }
+  };
+
+  console.log(product);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.js file.
+    <div className="flex min-h-screen transition-all items-start justify-center bg-zinc-50 p-6 font-sans">
+      <main className="w-full max-w-md transition-all rounded-2xl bg-white p-8 shadow-lg">
+        <div className="space-y-2">
+          <h1 className="text-2xl font-semibold text-zinc-900">
+            Product Search
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+          <p className="text-sm text-zinc-600">Enter the product name below.</p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+
+        <form className="mt-6 space-y-4" onSubmit={sendMessage}>
+          <div className="space-y-2">
+            <label
+              htmlFor="productName"
+              className="text-sm font-medium text-zinc-700"
+            >
+              Product Name
+            </label>
+            <input
+              id="productName"
+              name="productName"
+              type="text"
+              value={message}
+              placeholder="e.g. iPhone 15"
+              className="w-full rounded-xl border border-zinc-300 px-4 py-3 text-zinc-900 outline-none transition focus:border-zinc-500"
+              onChange={(e) => setMessage(e.target.value)}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading || !message}
+            className="w-full rounded-xl bg-zinc-900 px-4 py-3 text-sm font-medium text-white transition hover:bg-zinc-800"
           >
-            Documentation
-          </a>
-        </div>
+            {loading ? "Loading..." : "Submit"}
+          </button>
+        </form>
       </main>
+      <div
+        className={`px-6 transition-all ${product?.product_list?.length ? "w-full" : "w-0"} max-w-3xl`}
+      >
+        <h1 className="text-2xl font-bold mb-4">{product?.name}</h1>
+
+        {/* Lowest Price */}
+        {product && (
+          <div className="bg-green-100 p-3 rounded mb-4">
+            <div className="flex justify-between">
+              <div>
+                <h2 className="font-bold">Lowest Price</h2>
+                <p>{product?.low_price_of_all?.website}</p>
+              </div>
+              <a
+                href={product?.low_price_of_all?.product_link}
+                target="_blank"
+                className="text-blue-500 text-sm"
+              >
+                View
+              </a>
+            </div>
+
+            <p>
+              {product?.low_price_of_all?.currency}{" "}
+              {product?.low_price_of_all?.price}
+            </p>
+          </div>
+        )}
+
+        {/* Product List */}
+        <div className="space-y-3">
+          {product?.product_list?.map((item, i) => (
+            <div key={i} className="border p-4 rounded flex justify-between">
+              <div>
+                <p className="font-semibold">{item?.website}</p>
+                <p className="text-sm">{item?.title}</p>
+              </div>
+
+              <div className="text-right">
+                <p className="font-bold">
+                  {item?.currency} {item?.price}
+                </p>
+
+                <a
+                  href={item?.product_link}
+                  target="_blank"
+                  className="text-blue-500 text-sm"
+                >
+                  View
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
